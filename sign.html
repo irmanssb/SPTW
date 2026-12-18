@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Shorefield SPTW - Sign</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#1a1a2e"><link rel="icon" href="logo.jpg"><script src="config.js"></script><style>
+:root{--top:#1a1a2e;--pri:#185FA5;--bg:#f4f6f9;--line:#d5dce5;--text:#1d2433;--muted:#6b7686;--red:#c62828;--grn:#0F6E56;--amb:#b45309}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,Segoe UI,Roboto,Arial,sans-serif}
+header{background:var(--top);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header img{height:30px;background:#fff;border-radius:4px;padding:2px}header b{font-size:16px}header small{opacity:.75;display:block;font-size:11px}
+main{max-width:860px;margin:0 auto;padding:12px 12px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.card h2{margin:-12px -14px 10px;padding:8px 14px;background:#e6e9ee;border-radius:12px 12px 0 0;font-size:14px}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+input,select,textarea{width:100%;font:inherit;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;color:inherit}
+textarea{min-height:80px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+.ck{display:flex;align-items:center;gap:9px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;margin:5px 0;cursor:pointer;color:var(--text);font-size:14px;background:#fff}
+.ck input{width:20px;height:20px;flex:none;margin:0}.ck:has(input:checked){background:#e8f0fa;border-color:var(--pri)}
+.grp{font-weight:600;font-size:13px;margin:10px 0 2px}
+button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer}
+button.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}button.red{color:var(--red);border-color:#f0b4b4}
+button.big{width:100%;padding:14px;font-size:16px}button:disabled{opacity:.55}
+.pad{border:2px dashed #9aa5b1;border-radius:10px;background:#fff;touch-action:none;width:100%;height:170px;display:block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{flex:1}
+.note{font-size:13px;background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--muted);margin-top:8px}
+.err{background:#fdecec;border:1px solid #f0b4b4;color:var(--red);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:14px}
+.ok{background:#e1f5ee;border:1px solid #9fd8c4;color:var(--grn);border-radius:8px;padding:10px 12px;margin:8px 0}
+a.wa{display:block;text-align:center;background:#25D366;color:#fff;text-decoration:none;font-weight:600;padding:12px;border-radius:10px;margin:6px 0}
+.hide{display:none!important}.muted{color:var(--muted)}.mono{font-family:Consolas,monospace}
+@media(max-width:640px){.g2,.g3{grid-template-columns:1fr}}
+</style>
+<script>
+/* Finger signature pad: Pad(canvas) -> {empty(), clear(), png()} */
+function Pad(cv) {
+  var ctx, drawn = false, last = null;
+  function size() {
+    var r = cv.getBoundingClientRect(), k = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+    cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+    ctx = cv.getContext('2d'); ctx.scale(k, k); ctx.lineWidth = 2.2; ctx.lineCap = ctx.lineJoin = 'round'; ctx.strokeStyle = '#0b2a6f'; drawn = false;
+  }
+  function pt(e) { var r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+  cv.addEventListener('pointerdown', function (e) { e.preventDefault(); cv.setPointerCapture(e.pointerId); last = pt(e); ctx.beginPath(); ctx.arc(last.x, last.y, 1, 0, 7); ctx.fillStyle = '#0b2a6f'; ctx.fill(); drawn = true; });
+  cv.addEventListener('pointermove', function (e) { if (!last) return; e.preventDefault(); var p = pt(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; drawn = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { cv.addEventListener(t, function () { last = null; }); });
+  size();
+  return {empty: function () { return !drawn; }, clear: size, png: function () { return cv.toDataURL('image/png'); }};
+}
+function $(id) { return document.getElementById(id); }
+function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function waButtons(list) { return (list || []).map(function (w) { return '<a class="wa" target="_blank" href="' + escH(w.url) + '">💬 WhatsApp ' + escH(w.name) + '</a>'; }).join(''); }
+/* call the Google Apps Script back end: run('apiX', arg...).then(...) */
+function run(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  return fetch(SPTW_API, {method: 'POST', body: JSON.stringify({fn: fn, args: args})})
+    .then(function (r) { if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); })
+    .then(function (x) { if (!x.ok) throw new Error(x.error || 'Server error'); return x.r; });
+}
+</script>
+
+<style>.frame{width:100%;height:560px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.st{display:inline-block;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;background:#e8eef6}
+.st.Approved{background:#e1f5ee;color:var(--grn)}.st.Rejected{background:#fdecec;color:var(--red)}.st.Verified{background:#fff4e5;color:var(--amb)}</style>
+</head>
+<body>
+<header><img src="logo.jpg" alt=""><div><b>SPTW <span id="h-no"></span></b><small>Site Verifier / Site Authority</small></div></header>
+<main>
+ <div id="msg" class="card">Loading…</div>
+ <div id="view" class="hide">
+  <div class="card"><div class="row"><span class="st" id="st"></span><span class="sp"></span><a id="pdf" target="_blank" class="hide">Open PDF</a></div>
+   <div class="note">Scroll sideways to read the whole form.</div>
+   <div id="rmk"></div>
+   <iframe class="frame" id="frame" title="Permit"></iframe>
+  </div>
+  <div class="card hide" id="signbox"><h2 id="sb-title"></h2>
+   <div class="g2">
+    <div><label>Your name</label><select id="who"></select></div>
+    <div><label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"></div>
+   </div>
+   <div id="decl" class="note"></div>
+   <label>Signature</label><canvas class="pad" id="pad"></canvas>
+   <div class="row" style="margin-top:6px"><span class="sp"></span><button type="button" id="clr">Clear</button></div>
+   <div id="rj" class="hide"><label>Reason for rejecting *</label><textarea id="reason" style="min-height:60px"></textarea></div>
+   <div id="errs"></div>
+   <div class="row" style="margin-top:10px"><button class="red" id="b-rej">Reject…</button><span class="sp"></span><button class="pri" id="b-ok"></button></div>
+  </div>
+  <div id="after"></div>
+ </div>
+</main>
+<script>
+var KEY = (new URLSearchParams(location.search).get('k') || '').replace(/[^a-f0-9]/gi, '').slice(0, 40), P = null, pad = null;
+var DECL = {SV: 'Site Verifier (SV): I am satisfied that all precautionary measures has been taken and maintained for the duration of work.',
+  SA: 'Site Authority (SA): I authorise the work to be performed subject to satisfactory examination, precautionary measures taken and required arrangement in place.'};
+function showErr(t) { $('errs').innerHTML = t ? '<div class="err">' + escH(t) + '</div>' : ''; }
+function load() {
+  run('apiGet', KEY).then(function (r) {
+    if (!r.ok) { $('msg').innerHTML = '<div class="err">' + escH(r.error) + '</div>'; return; }
+    P = r; $('msg').classList.add('hide'); $('view').classList.remove('hide');
+    $('h-no').textContent = r.no; $('st').textContent = r.status; $('st').className = 'st ' + r.status;
+    $('frame').srcdoc = r.html.replace('<body>', '<body style="min-width:1050px;padding:6px">');
+    if (r.pdfUrl) { $('pdf').href = r.pdfUrl; $('pdf').classList.remove('hide'); }
+    if (!r.stage) { $('signbox').classList.add('hide'); $('rmk').innerHTML = r.remarks ? '<div class="note">' + escH(r.remarks) + '</div>' : ''; return; }
+    $('signbox').classList.remove('hide');
+    $('sb-title').textContent = r.stage === 'SV' ? 'Sign as Site Verifier (SHO / SSS)' : 'Sign as Site Authority (PD)';
+    $('decl').textContent = DECL[r.stage];
+    $('b-ok').textContent = r.stage === 'SV' ? 'Verify & sign' : 'Approve & sign';
+    $('who').innerHTML = r.signers.length ? '<option value="">- choose -</option>' + r.signers.map(function (s) { return '<option value="' + escH(s.name) + '">' + escH(s.name + ' · ' + s.desig) + '</option>'; }).join('')
+      : '<option value="">No ' + (r.stage === 'SV' ? 'SHO/SSS' : 'PD') + ' in the Approvers tab</option>';
+    var last = lsGet('sptw-who'); if (last && r.signers.some(function (s) { return s.name === last; })) $('who').value = last;
+    if (!pad) pad = Pad($('pad')); else pad.clear();
+  }).catch(function (e) { $('msg').innerHTML = '<div class="err">Could not load: ' + escH(e && e.message || e) + '</div>'; });
+}
+function sign(decision) {
+  var x = {stage: P.stage, name: $('who').value, pin: $('pin').value.trim(), decision: decision, reason: $('reason').value.trim(), sig: pad.empty() ? '' : pad.png()};
+  if (!x.name) return showErr('Choose your name.');
+  if (!x.pin) return showErr('Enter your PIN.');
+  if (decision === 'approve' && !x.sig) return showErr('Sign in the signature box.');
+  if (decision === 'reject' && x.reason.length < 5) return showErr('Give the reason for rejecting.');
+  if (!confirm((decision === 'reject' ? 'Reject' : P.stage === 'SV' ? 'Verify' : 'Approve') + ' PTW ' + P.no + '?')) return;
+  var b = decision === 'reject' ? $('b-rej') : $('b-ok'), t = b.textContent; b.disabled = true; b.textContent = 'Saving…'; showErr('');
+  run('apiSign', KEY, x).then(function (r) {
+    b.disabled = false; b.textContent = t;
+    if (!r.ok) return showErr(r.error);
+    lsSet('sptw-who', x.name); $('pin').value = ''; $('rj').classList.add('hide');
+    var next = r.status === 'Verified' ? 'The PD was emailed. Tap to tell the PD on WhatsApp:' : r.status === 'Approved' ? 'Approved. The PDF was emailed to the applicant (if given) and to you. Tap to send it to the applicant on WhatsApp:' : 'Rejected. Tap to tell the applicant on WhatsApp:';
+    $('after').innerHTML = '<div class="card"><div class="ok"><b>PTW ' + escH(P.no) + ' → ' + escH(r.status) + '</b></div><p>' + next + '</p>' +
+      (waButtons(r.wa) || '<div class="note">No WhatsApp number on file.</div>') + (r.pdfUrl ? '<p><a target="_blank" href="' + escH(r.pdfUrl) + '">Open PDF</a></p>' : '') + '</div>';
+    load(); setTimeout(function () { $('after').scrollIntoView({behavior: 'smooth'}); }, 600);
+  }).catch(function (e) { b.disabled = false; b.textContent = t; showErr('Could not save: ' + (e && e.message || e)); });
+}
+$('clr').onclick = function () { pad.clear(); };
+$('b-ok').onclick = function () { sign('approve'); };
+$('b-rej').onclick = function () { if ($('rj').classList.contains('hide')) { $('rj').classList.remove('hide'); $('reason').focus(); return; } sign('reject'); };
+load();
+</script>
+</body></html>
